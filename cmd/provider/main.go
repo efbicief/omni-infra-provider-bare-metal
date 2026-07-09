@@ -142,6 +142,10 @@ func init() {
 	rootCmd.Flags().StringVar(&providerOptions.IPMIPXEBootMode, ipmiPXEBootModeFlag, providerOptions.IPMIPXEBootMode,
 		fmt.Sprintf("Default boot mode to use when PXE booting a machine via IPMI. Valid values are: %v",
 			[]pxe.BootMode{pxe.BootModeBIOS, pxe.BootModeUEFI}))
+	rootCmd.Flags().BoolVar(&providerOptions.Redfish.PreferHTTPBoot, "prefer-http-boot", providerOptions.Redfish.PreferHTTPBoot,
+		fmt.Sprintf("Prefer one-time UEFI HTTP boot instead of PXE. Requires a Redfish BMC that advertises UEFI HTTP boot and %q set to %q; "+
+			"falls back to PXE for IPMI-only BMCs, BIOS boot mode, or BMCs that don't advertise HTTP boot.",
+			ipmiPXEBootModeFlag, pxe.BootModeUEFI))
 	rootCmd.Flags().StringSliceVar(&providerOptions.MachineLabels, "machine-labels", providerOptions.MachineLabels,
 		"Comma separated list of key=value pairs to be set to the machine. Example: key1=value1,key2,key3=value3")
 	rootCmd.Flags().BoolVar(&providerOptions.InsecureSkipTLSVerify, "insecure-skip-tls-verify", providerOptions.InsecureSkipTLSVerify,

@@ -11,6 +11,7 @@ type Options struct {
 	UseHTTPS                  bool
 	InsecureSkipTLSVerify     bool
 	SetBootSourceOverrideMode bool
+	PreferHTTPBoot            bool
 	Port                      int
 }
 

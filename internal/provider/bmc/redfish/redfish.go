@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ type Client struct {
 	logger                    *zap.Logger
 	config                    gofish.ClientConfig
 	setBootSourceOverrideMode bool
+	preferHTTPBoot            bool
 }
 
 // Close implements the power.Client interface.
@@ -93,9 +95,22 @@ func (c *Client) SetPXEBootOnce(ctx context.Context, mode pxe.BootMode) error {
 			return err
 		}
 
+		target := schemas.PxeBootSource
+
+		// HTTP boot if UEFI-boot + machine advertises it as a boot target
+		// Otherwise we fall back to PXE
+		if c.preferHTTPBoot && mode == pxe.BootModeUEFI {
+			if slices.Contains(system.Boot.AllowableBootSourceOverrideTargetValues, schemas.UefiHTTPBootSource) {
+				target = schemas.UefiHTTPBootSource
+			} else {
+				c.logger.Info("machine does not advertise UEFI HTTP boot as an allowable target, falling back to PXE",
+					zap.Any("allowable_targets", system.Boot.AllowableBootSourceOverrideTargetValues))
+			}
+		}
+
 		boot := schemas.Boot{
 			BootSourceOverrideEnabled: schemas.OnceBootSourceOverrideEnabled,
-			BootSourceOverrideTarget:  schemas.PxeBootSource,
+			BootSourceOverrideTarget:  target,
 		}
 
 		if c.setBootSourceOverrideMode {
@@ -247,6 +262,7 @@ func NewClient(options Options, address, username, password string, logger *zap.
 		},
 
 		setBootSourceOverrideMode: options.SetBootSourceOverrideMode,
+		preferHTTPBoot:            options.PreferHTTPBoot,
 		logger:                    logger,
 	}
 }
